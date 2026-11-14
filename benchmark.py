@@ -40,8 +40,8 @@ WARMUP_RUNS = 2
 # Function that we measure.
 def test_code():
     """Insert the code you want to benchmark here."""
-    #pass
-    raise ValueError("Test error")
+    pass
+    #raise ValueError("Test error")
 #------------------------------------------------------------------------
 # Warmup
 def warmup(warmup_runs, measurement_count):
@@ -66,12 +66,21 @@ def measuring_time(repeat_count, measurement_count):
         repeat=repeat_count
     )
 
-    # Calculations
+    best_time, median_time, average_time = time_calculation(execution_times)
+
+    time_output(measurement_count, repeat_count, best_time, median_time, average_time)
+
+    return best_time, median_time, average_time
+
+def time_calculation(execution_times):
+    """Calculating time measurments results."""
     best_time = min(execution_times)
     median_time = statistics.median(execution_times)
     average_time = statistics.mean(execution_times)
+    return best_time, median_time, average_time
 
-    # Display results
+def time_output(measurement_count, repeat_count, best_time, median_time, average_time):
+    """Display time measurments results."""
     print("\n=== Výkon ===")
     print(f"Počet volání na měření: {measurement_count:,}")
     print(f"Počet měření: {repeat_count}")
@@ -83,7 +92,6 @@ def measuring_time(repeat_count, measurement_count):
         f"Medián na jedno volání: "
         f"{median_time / measurement_count * 1_000_000:.3f} µs"
     )
-    return best_time, median_time, average_time
 #------------------------------------------------------------------------
 # Measuring memory
 def measuring_memory():
@@ -109,22 +117,26 @@ def measuring_memory():
         peak_increase = max(
             0, peak_memory - initial_memory
         )
+        memory_output(current_increase, peak_increase)
 
-        print("\n=== Paměť ===")
-
-        print(
-            f"Aktuální nárůst: "
-            f"{current_increase / 1024:.3f} KB"
-        )
-
-        print(
-            f"Špičkový nárůst: "
-            f"{peak_increase / 1024:.3f} KB"
-        )
     finally:
         tracemalloc.stop()
 
     return current_increase, peak_increase
+
+def memory_output(current_increase, peak_increase):
+    """Display memory measurments results."""  
+    print("\n=== Paměť ===")
+
+    print(
+        f"Aktuální nárůst: "
+        f"{current_increase / 1024:.3f} KB"
+    )
+
+    print(
+        f"Špičkový nárůst: "
+        f"{peak_increase / 1024:.3f} KB"
+    )
 #------------------------------------------------------------------------
 # Main
 def main():
