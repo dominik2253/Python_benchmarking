@@ -40,7 +40,8 @@ WARMUP_RUNS = 2
 # Function that we measure.
 def test_code():
     """Insert the code you want to benchmark here."""
-    pass
+    #pass
+    raise ValueError("Test error")
 #------------------------------------------------------------------------
 # Warmup
 def warmup(warmup_runs, measurement_count):
@@ -91,37 +92,37 @@ def measuring_memory():
 
     gc.collect()
     tracemalloc.start()
+    try:
+        initial_memory, _ = tracemalloc.get_traced_memory()
+        tracemalloc.reset_peak()
 
-    initial_memory, _ = tracemalloc.get_traced_memory()
-    tracemalloc.reset_peak()
+        test_code()
 
-    test_code()
+        current_memory, peak_memory = (
+            tracemalloc.get_traced_memory()
+        )
 
-    current_memory, peak_memory = (
-        tracemalloc.get_traced_memory()
-    )
+        current_increase = max(
+            0, current_memory - initial_memory
+        )
 
-    current_increase = max(
-        0, current_memory - initial_memory
-    )
+        peak_increase = max(
+            0, peak_memory - initial_memory
+        )
 
-    peak_increase = max(
-        0, peak_memory - initial_memory
-    )
+        print("\n=== Paměť ===")
 
-    print("\n=== Paměť ===")
+        print(
+            f"Aktuální nárůst: "
+            f"{current_increase / 1024:.3f} KB"
+        )
 
-    print(
-        f"Aktuální nárůst: "
-        f"{current_increase / 1024:.3f} KB"
-    )
-
-    print(
-        f"Špičkový nárůst: "
-        f"{peak_increase / 1024:.3f} KB"
-    )
-
-    tracemalloc.stop()
+        print(
+            f"Špičkový nárůst: "
+            f"{peak_increase / 1024:.3f} KB"
+        )
+    finally:
+        tracemalloc.stop()
 
     return current_increase, peak_increase
 #------------------------------------------------------------------------
