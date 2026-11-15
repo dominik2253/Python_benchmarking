@@ -23,7 +23,12 @@ Program structure:
 2. Function to input your code
 3. Warming up program
 4. Measuring time
+    Measuring
+    Calculating
+    Display
 5. Measuring memory
+    Measuring
+    Display
 6. Main
 '''
 #------------------------------------------------------------------------
