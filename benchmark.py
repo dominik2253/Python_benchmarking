@@ -2,40 +2,43 @@
 Purpose of the program:
     Measures the execution speed and memory allocations of Python code.
  
-How to use: 
-    Insert the code you want to benchmark into the test_code() function.
+How to use:
+    A) Edit test_code() in this file, then run:   python benchmark.py
+    B) Put your code in a separate file and run:  python benchmark.py my_code.py
  
-Configuration:
-    MEASUREMENT_COUNT: Number of function calls in one measurement.
-    REPEAT_COUNT: Number of measurement repetitions.
-    WARMUP_RUNS: Number of warmup sequences before measurements begin.
+    Your file must define:
+        test_code()   Required. Everything inside is measured (time and memory).
  
-Features: 
+Options:
+    --count N    Number of function calls in one measurement (default 100000).
+    --repeat N   Number of measurement repetitions (default 10).
+    --warmup N   Number of warmup sequences before measurements (default 2).
+ 
+Features:
     - Warmup runs to reduce the impact of initial performance variations.
     - Multiple function calls per measurement to make performance differences easier to detect.
     - Repeated measurements to collect more data and calculate statistics.
-    - Execution time and memory allocation tracking.
+    - Execution time and memory allocation tracking (memory: single call after warmup).
  
 Python version: 3.15.0.
  
 Program structure:
 1. Libraries, modules, constants
 2. Function to input your code
-3. Warming up program
-4. Measuring time
-    Measuring
-    Calculating
-    Display
-5. Measuring memory
-    Measuring
-    Display
-6. Main
+3. Loading code from a file
+4. Warming up program
+5. Measuring time
+6. Measuring memory
+7. Main
 '''
 #------------------------------------------------------------------------
 import timeit
 import tracemalloc      # Track memory allocation made by Python.
 import statistics
 import gc
+import argparse
+import importlib.util
+import os
  
 # Benchmark configuration
 MEASUREMENT_COUNT = 100_000
@@ -53,6 +56,23 @@ def test_code():
  
  
     #raise ValueError("Test error")
+#------------------------------------------------------------------------
+# Loading code from another file
+def load_user_file(path):
+    """Load test_code from a Python file."""
+    global test_code
+ 
+    if not os.path.isfile(path):
+        raise SystemExit(f"Error: file not found: {path}")
+ 
+    spec = importlib.util.spec_from_file_location("user_benchmark_code", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+ 
+    if not callable(getattr(module, "test_code", None)):
+        raise SystemExit(f"Error: {path} must define a test_code() function.")
+ 
+    test_code = module.test_code
 #------------------------------------------------------------------------
 # Warmup
 def warmup(warmup_runs, measurement_count):
@@ -150,9 +170,31 @@ def memory_output(current_increase, peak_increase):
     )
 #------------------------------------------------------------------------
 # Main
-def main():
-    warmup(WARMUP_RUNS, MEASUREMENT_COUNT)
-    best_time, median_time, average_time = measuring_time(REPEAT_COUNT, MEASUREMENT_COUNT)
+def parse_args(argv=None):
+    """Parse command line arguments."""
+    parser = argparse.ArgumentParser(
+        description="Measure execution time and memory allocations of test_code()."
+    )
+    parser.add_argument("file", nargs="?",
+                        help="Python file defining test_code().")
+    parser.add_argument("--count", type=int, default=MEASUREMENT_COUNT,
+                        help="Calls per measurement (default: %(default)s).")
+    parser.add_argument("--repeat", type=int, default=REPEAT_COUNT,
+                        help="Number of measurements (default: %(default)s).")
+    parser.add_argument("--warmup", type=int, default=WARMUP_RUNS,
+                        help="Warmup sequences (default: %(default)s).")
+    args = parser.parse_args(argv)
+    if args.count < 1 or args.repeat < 1 or args.warmup < 0:
+        parser.error("--count and --repeat must be >= 1, --warmup must be >= 0.")
+    return args
+ 
+def main(argv=None):
+    args = parse_args(argv)
+    if args.file:
+        load_user_file(args.file)
+ 
+    warmup(args.warmup, args.count)
+    best_time, median_time, average_time = measuring_time(args.repeat, args.count)
     current_increase, peak_increase = measuring_memory()
  
     print("\n=== Summary ===")
@@ -169,3 +211,4 @@ def main():
 if __name__ == "__main__":
     """Allow us to add program as module. Otherwise program will launch main."""
     main()
+ 
