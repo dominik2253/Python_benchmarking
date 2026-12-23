@@ -45,7 +45,13 @@ WARMUP_RUNS = 2
 # Function that we measure.
 def test_code():
     """Insert the code you want to benchmark here."""
-    pass
+    #pass
+    numbers = [1, 2, 3, 4, 5]
+
+    total = 0
+    [total := total + x for x in numbers]
+
+
     #raise ValueError("Test error")
 #------------------------------------------------------------------------
 # Warmup
